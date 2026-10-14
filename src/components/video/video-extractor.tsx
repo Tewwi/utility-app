@@ -1,8 +1,10 @@
 "use client";
 
-import { Copy, Link2, RotateCcw, Video } from "lucide-react";
+import { Copy, Clock, Filter, Link2, RotateCcw, Video } from "lucide-react";
 import { useMemo, useState } from "react";
-import { getVideoLinks } from "@/lib/media";
+import { formatDuration, getVideoLinks } from "@/lib/media";
+import { useVideoDurationFilter } from "@/hooks/use-video-duration-filter";
+import { FacebookSourceViewer } from "./facebook-source-viewer";
 
 type VideoExtractorProps = {
   utility: {
@@ -16,8 +18,16 @@ type VideoExtractorProps = {
 
 export function VideoExtractor({ utility, details }: VideoExtractorProps) {
   const [sourceText, setSourceText] = useState("");
-  const videoLinks = useMemo(() => getVideoLinks(sourceText), [sourceText]);
-  const outputText = videoLinks.join("\n");
+  const rawVideoLinks = useMemo(() => getVideoLinks(sourceText), [sourceText]);
+  const {
+    filteredLinks,
+    durations,
+    recordDuration,
+    markAsFailed,
+    excludedCount,
+    failedCount,
+  } = useVideoDurationFilter(rawVideoLinks, 2);
+  const outputText = filteredLinks.join("\n");
 
   async function copyLinks() {
     if (!outputText) return;
@@ -68,6 +78,9 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
         </div>
       </section>
 
+      {/* Section nhập link Facebook và hiển thị iframe view-source: */}
+      <FacebookSourceViewer onApplySource={(html) => setSourceText(html)} />
+
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.9fr)]">
         <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
@@ -89,29 +102,60 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
         </div>
 
         <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3 ">
-            <h2 className="font-heading text-base font-semibold">
-              Preview videos
-            </h2>
-            <span className="text-xs text-muted-foreground">
-              {videoLinks.length} found
-            </span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <h2 className="font-heading text-base font-semibold">
+                Preview videos
+              </h2>
+              <span
+                className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                title="Tự động loại bỏ mọi video có độ dài dưới 2 giây"
+              >
+                <Filter className="size-3 text-primary" aria-hidden="true" />
+                ≥ 2s
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              {failedCount > 0 && (
+                <span className="text-[11px] font-medium text-destructive">
+                  Đã lọc {failedCount} video lỗi
+                </span>
+              )}
+              {excludedCount > 0 && (
+                <span className="text-[11px] font-medium text-amber-500">
+                  Đã loại {excludedCount} video &lt; 2s
+                </span>
+              )}
+              <span className="text-muted-foreground">
+                {filteredLinks.length} found
+              </span>
+            </div>
           </div>
 
           <div className="mt-4 min-h-96 space-y-4 rounded-md border border-dashed border-border bg-muted/40 p-3 max-h-75 overflow-auto">
-            {videoLinks.length > 0 ? (
-              videoLinks.map((link, index) => (
+            {filteredLinks.length > 0 ? (
+              filteredLinks.map((link, index) => (
                 <div
                   key={link}
                   className="overflow-hidden rounded-md border border-border bg-background"
                 >
-                  <div className="aspect-video bg-black">
+                  <div className="relative aspect-video bg-black">
                     <video
                       src={link}
                       controls
                       preload="metadata"
                       className="h-full w-full"
+                      onLoadedMetadata={(e) =>
+                        recordDuration(link, e.currentTarget.duration)
+                      }
+                      onError={() => markAsFailed(link)}
                     />
+                    {durations[link] !== undefined && durations[link] > 0 && (
+                      <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded bg-black/80 px-2 py-0.5 font-mono text-[11px] font-medium text-white shadow-sm backdrop-blur-xs">
+                        <Clock className="size-3 text-muted-foreground" aria-hidden="true" />
+                        {formatDuration(durations[link])}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-start gap-2 p-3">
                     <Video
@@ -119,9 +163,16 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Video {index + 1}
-                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Video {index + 1}
+                        </p>
+                        {durations[link] !== undefined && (
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            {durations[link].toFixed(1)}s
+                          </span>
+                        )}
+                      </div>
                       <a
                         href={link}
                         target="_blank"
@@ -138,6 +189,17 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
                   </div>
                 </div>
               ))
+            ) : rawVideoLinks.length > 0 && (excludedCount > 0 || failedCount > 0) ? (
+              <div className="flex min-h-80 flex-col items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-center text-sm leading-6 text-muted-foreground">
+                <Filter className="size-8 text-amber-500/80" aria-hidden="true" />
+                <p className="font-medium text-foreground">
+                  Đã tự động loại bỏ {excludedCount + failedCount} video không hợp lệ
+                </p>
+                <p className="max-w-sm text-xs">
+                  {failedCount > 0 && `Đã loại ${failedCount} video bị lỗi phát / link chết. `}
+                  {excludedCount > 0 && `Đã loại ${excludedCount} video có thời lượng dưới 2 giây.`}
+                </p>
+              </div>
             ) : (
               <div className="flex min-h-80 items-center justify-center rounded-md border border-border bg-background px-4 text-center text-sm leading-6 text-muted-foreground">
                 Paste source text to extract and preview video links.
