@@ -78,8 +78,8 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
         </div>
       </section>
 
-      {/* Section nhập link Facebook và hiển thị iframe view-source: */}
-      <FacebookSourceViewer onApplySource={(html) => setSourceText(html)} />
+      {/* Section nhập link Facebook và sao chép view-source: */}
+      <FacebookSourceViewer />
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.9fr)]">
         <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
