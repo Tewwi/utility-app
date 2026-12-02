@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 export function useVideoDurationFilter(
   rawLinks: string[],
   minDuration: number = 2,
+  enabled: boolean = true,
 ) {
   const [durations, setDurations] = useState<Record<string, number>>({});
   const [failedLinks, setFailedLinks] = useState<Record<string, boolean>>({});
@@ -32,7 +33,7 @@ export function useVideoDurationFilter(
 
   // Tự động kiểm tra tính hợp lệ và thời lượng các link video trong nền
   useEffect(() => {
-    if (typeof window === "undefined" || rawLinks.length === 0) return;
+    if (!enabled || typeof window === "undefined" || rawLinks.length === 0) return;
 
     const cleanupFns: Array<() => void> = [];
 
@@ -83,31 +84,37 @@ export function useVideoDurationFilter(
     return () => {
       cleanupFns.forEach((fn) => fn());
     };
-  }, [rawLinks, durations, failedLinks, recordDuration, markAsFailed]);
+  }, [enabled, rawLinks, durations, failedLinks, recordDuration, markAsFailed]);
 
   // Lọc bỏ tất cả video:
   // 1. Video gặp lỗi phát / link chết / 0s (failedLinks[link] === true)
   // 2. Video có độ dài dưới minDuration (dur < minDuration)
   const filteredLinks = useMemo(() => {
+    if (!enabled) return rawLinks;
+
     return rawLinks.filter((link) => {
       if (failedLinks[link]) return false;
       const dur = durations[link];
       if (dur === undefined) return true; // Trong lúc chờ probe
       return dur >= minDuration;
     });
-  }, [rawLinks, durations, failedLinks, minDuration]);
+  }, [enabled, rawLinks, durations, failedLinks, minDuration]);
 
   const excludedCount = useMemo(() => {
+    if (!enabled) return 0;
+
     return rawLinks.filter((link) => {
-      if (failedLinks[link]) return true;
+      if (failedLinks[link]) return false;
       const dur = durations[link];
       return dur !== undefined && dur < minDuration;
     }).length;
-  }, [rawLinks, durations, failedLinks, minDuration]);
+  }, [enabled, rawLinks, durations, failedLinks, minDuration]);
 
   const failedCount = useMemo(() => {
+    if (!enabled) return 0;
+
     return rawLinks.filter((link) => failedLinks[link]).length;
-  }, [rawLinks, failedLinks]);
+  }, [enabled, rawLinks, failedLinks]);
 
   return {
     filteredLinks,

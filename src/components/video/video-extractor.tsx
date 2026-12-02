@@ -18,6 +18,7 @@ type VideoExtractorProps = {
 
 export function VideoExtractor({ utility, details }: VideoExtractorProps) {
   const [sourceText, setSourceText] = useState("");
+  const [filterEnabled, setFilterEnabled] = useState(true);
   const rawVideoLinks = useMemo(() => getVideoLinks(sourceText), [sourceText]);
   const {
     filteredLinks,
@@ -26,7 +27,7 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
     markAsFailed,
     excludedCount,
     failedCount,
-  } = useVideoDurationFilter(rawVideoLinks, 2);
+  } = useVideoDurationFilter(rawVideoLinks, 2, filterEnabled);
   const outputText = filteredLinks.join("\n");
 
   async function copyLinks() {
@@ -102,20 +103,11 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
         </div>
 
         <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="font-heading text-base font-semibold">
-                Preview videos
-              </h2>
-              <span
-                className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
-                title="Tự động loại bỏ mọi video có độ dài dưới 2 giây"
-              >
-                <Filter className="size-3 text-primary" aria-hidden="true" />
-                ≥ 2s
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="font-heading text-base font-semibold">
+              Preview videos
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {failedCount > 0 && (
                 <span className="text-[11px] font-medium text-destructive">
                   Đã lọc {failedCount} video lỗi
@@ -132,7 +124,17 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
             </div>
           </div>
 
-          <div className="mt-4 min-h-96 space-y-4 rounded-md border border-dashed border-border bg-muted/40 p-3 max-h-75 overflow-auto">
+          <label className="mt-2 inline-flex min-h-8 cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={filterEnabled}
+              onChange={(event) => setFilterEnabled(event.target.checked)}
+              className="size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            />
+            Ẩn video lỗi hoặc dưới 2 giây
+          </label>
+
+          <div className="mt-2 min-h-96 space-y-4 rounded-md border border-dashed border-border bg-muted/40 p-3 max-h-75 overflow-auto">
             {filteredLinks.length > 0 ? (
               filteredLinks.map((link, index) => (
                 <div
