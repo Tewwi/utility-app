@@ -1,3 +1,4 @@
+import { getFacebookProgressiveVideoLinks } from "./get-facebook-progressive-video-links";
 import {
   DATA_VIDEO_URI_REGEX,
   SRC_ATTRIBUTE_REGEX,
@@ -8,6 +9,9 @@ import { normalizeMediaText } from "./normalize-media-text";
 import { stripWrappingPunctuation } from "./strip-wrapping-punctuation";
 
 export const getVideoLinks = (text: string, limit = 50): string[] => {
+  const facebookLinks = getFacebookProgressiveVideoLinks(text);
+  if (facebookLinks.length > 0) return facebookLinks.slice(0, limit);
+
   const normalized = normalizeMediaText(text);
   const results: string[] = [];
   const seen = new Set<string>();
