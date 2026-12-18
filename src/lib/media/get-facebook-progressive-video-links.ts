@@ -1,7 +1,7 @@
 import { isVideoLink } from "./is-video-link";
 
 export function getFacebookProgressiveVideoLinks(text: string): string[] {
-  if (!text.includes('"progressive_urls"')) return [];
+  if (!text.includes('progressive_url')) return [];
 
   const source = text.trim();
   const payloads = source.startsWith("{") || source.startsWith("[")
@@ -62,10 +62,30 @@ export function getFacebookProgressiveVideoLinks(text: string): string[] {
     }
   }
 
-  const rootVideos = rootVideoId
-    ? videos.filter((video) => video.id === rootVideoId)
-    : [];
-  const selectedVideos = rootVideos.length > 0 ? rootVideos : videos;
+  const rootLinks = videos
+    .filter(({ id }) => rootVideoId !== undefined && id === rootVideoId)
+    .flatMap(({ links }) => links);
 
-  return [...new Set(selectedVideos.flatMap(({ links }) => links))];
+  const links = [...rootLinks, ...videos.flatMap(({ links }) => links)];
+
+  // Facebook can place delivery data outside application/json scripts. Read
+  // progressive_url values from the source as a fallback for those layouts.
+  for (const match of text.matchAll(
+    /"progressive_url"\s*:\s*("(?:\\.|[^"\\])*")/g,
+  )) {
+    try {
+      const link: unknown = JSON.parse(match[1]);
+      if (
+        typeof link === "string" &&
+        /^https?:\/\/[^\s"<>]+$/i.test(link) &&
+        isVideoLink(link)
+      ) {
+        links.push(link);
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return [...new Set(links)];
 }

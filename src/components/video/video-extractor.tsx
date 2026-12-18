@@ -3,6 +3,7 @@
 import { Copy, Clock, Filter, Link2, RotateCcw, Video } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatDuration, getVideoLinks } from "@/lib/media";
+import { getFacebookVideoCdnUrl } from "@/lib/media/get-facebook-video-cdn-url";
 import { useVideoDurationFilter } from "@/hooks/use-video-duration-filter";
 import { FacebookSourceViewer } from "./facebook-source-viewer";
 
@@ -23,6 +24,7 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
   const {
     filteredLinks,
     durations,
+    failedLinks,
     recordDuration,
     markAsFailed,
     excludedCount,
@@ -142,16 +144,27 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
                   className="overflow-hidden rounded-md border border-border bg-background"
                 >
                   <div className="relative aspect-video bg-black">
-                    <video
-                      src={link}
-                      controls
-                      preload="metadata"
-                      className="h-full w-full"
-                      onLoadedMetadata={(e) =>
-                        recordDuration(link, e.currentTarget.duration)
-                      }
-                      onError={() => markAsFailed(link)}
-                    />
+                    {failedLinks[link] ? (
+                      <p className="grid h-full place-items-center p-4 text-center text-sm text-white">
+                        Không tải được bản xem trước. Bạn vẫn có thể mở link gốc bên dưới.
+                      </p>
+                    ) : (
+                      <video
+                        src={
+                          getFacebookVideoCdnUrl(link)
+                            ? `/api/facebook-video?url=${encodeURIComponent(link)}`
+                            : link
+                        }
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="h-full w-full"
+                        onLoadedMetadata={(e) =>
+                          recordDuration(link, e.currentTarget.duration)
+                        }
+                        onError={() => markAsFailed(link)}
+                      />
+                    )}
                     {durations[link] !== undefined && durations[link] > 0 && (
                       <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1 rounded bg-black/80 px-2 py-0.5 font-mono text-[11px] font-medium text-white shadow-sm backdrop-blur-xs">
                         <Clock className="size-3 text-muted-foreground" aria-hidden="true" />

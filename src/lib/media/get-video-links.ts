@@ -8,7 +8,7 @@ import { isVideoLink } from "./is-video-link";
 import { normalizeMediaText } from "./normalize-media-text";
 import { stripWrappingPunctuation } from "./strip-wrapping-punctuation";
 
-export const getVideoLinks = (text: string, limit = 50): string[] => {
+export const getVideoLinks = (text: string, limit = Number.POSITIVE_INFINITY): string[] => {
   const facebookLinks = getFacebookProgressiveVideoLinks(text);
   if (facebookLinks.length > 0) return facebookLinks.slice(0, limit);
 
