@@ -1,10 +1,12 @@
 "use client";
 
 import { Copy, Clock, Filter, Link2, RotateCcw, Video } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { useMemo, useState } from "react";
 import { formatDuration, getVideoLinks } from "@/lib/media";
 import { getFacebookVideoCdnUrl } from "@/lib/media/get-facebook-video-cdn-url";
 import { useVideoDurationFilter } from "@/hooks/use-video-duration-filter";
+import { DouyinVideoDownload } from "./douyin-video-download";
 import { FacebookSourceViewer } from "./facebook-source-viewer";
 
 type VideoExtractorProps = {
@@ -18,6 +20,7 @@ type VideoExtractorProps = {
 };
 
 export function VideoExtractor({ utility, details }: VideoExtractorProps) {
+  const [tab, setTab] = useState("source");
   const [sourceText, setSourceText] = useState("");
   const [filterEnabled, setFilterEnabled] = useState(true);
   const rawVideoLinks = useMemo(() => getVideoLinks(sourceText), [sourceText]);
@@ -38,8 +41,11 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
     await navigator.clipboard.writeText(outputText);
   }
 
+  const tabClassName =
+    "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm";
+
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <Tabs.Root value={tab} onValueChange={setTab} className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <section className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 shadow-sm md:flex-row md:items-center">
         <div className="flex items-start gap-4">
           <div
@@ -60,7 +66,7 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" hidden={tab !== "source"}>
           <button
             type="button"
             className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-medium transition-colors hover:bg-accent"
@@ -81,6 +87,16 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
         </div>
       </section>
 
+      <Tabs.List aria-label="Công cụ video" className="flex w-fit max-w-full gap-1 rounded-lg border border-border bg-muted p-1">
+        <Tabs.Trigger value="source" className={tabClassName}>Trích link từ mã nguồn</Tabs.Trigger>
+        <Tabs.Trigger value="douyin" className={tabClassName}>Tải từ Douyin</Tabs.Trigger>
+      </Tabs.List>
+
+      <Tabs.Content value="douyin" forceMount className="data-[state=inactive]:hidden">
+        <DouyinVideoDownload />
+      </Tabs.Content>
+
+      <Tabs.Content value="source" forceMount className="flex flex-col gap-6 data-[state=inactive]:hidden">
       {/* Section nhập link Facebook và sao chép view-source: */}
       <FacebookSourceViewer />
 
@@ -234,6 +250,7 @@ export function VideoExtractor({ utility, details }: VideoExtractorProps) {
           </div>
         ))}
       </section>
-    </div>
+      </Tabs.Content>
+    </Tabs.Root>
   );
 }

@@ -20,6 +20,18 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Douyin video downloads
+
+In **Video → Tải từ Douyin**, paste a `https://www.douyin.com/jingxuan?modal_id=…`
+or `https://www.douyin.com/video/…` link to download an MP4 (up to 100 MiB).
+
+The Next.js server needs a current `yt-dlp` executable on `PATH`. Set `YT_DLP_PATH`
+to the executable's full path if needed. If Douyin requires a session, operators
+of private instances can optionally set `DOUYIN_COOKIES_FILE` to a Netscape-format
+cookie file from an authorized session. Keep that file outside the repository;
+do not configure a personal session on a publicly accessible instance. Videos
+that are unavailable to the server or have no compatible MP4 cannot be downloaded.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
